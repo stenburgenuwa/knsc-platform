@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { CLUB_SELECT, PLAYER_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { logAudit } from '@/lib/audit';
 
@@ -31,7 +32,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         ...(status !== undefined ? { status } : {}),
         ...(notes !== undefined ? { notes } : {}),
       },
-      include: { player: true, club: true },
+      include: { player: { select: PLAYER_SELECT }, club: { select: CLUB_SELECT } },
     });
 
     await logAudit({

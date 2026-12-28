@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PERSON_NAME_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { logAudit } from '@/lib/audit';
 
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       where: { fixtureId: params.id },
       create: { fixtureId: params.id, refereeId, status: 'ASSIGNED' },
       update: { refereeId, status: 'ASSIGNED' },
-      include: { referee: true, fixture: { include: { homeClub: true, awayClub: true } } },
+      include: { referee: { select: PERSON_NAME_SELECT }, fixture: { include: { homeClub: true, awayClub: true } } },
     });
 
     await logAudit({

@@ -103,7 +103,7 @@ export default async function ClubProfilePage({ params }: { params: { id: string
       <div className="page-shell">
         <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Clubs', href: '/clubs' }, { name: club.name, href: `/clubs/${club.id}` }]} />
 
-        <dl className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 'var(--space-4)', marginBottom: 'var(--space-8)', paddingBottom: 'var(--space-4)', borderBottom: '1px solid var(--color-divider)' }}>
+        <dl className="grid grid-cols-2 md:grid-cols-3" style={{ gap: 'var(--space-4)', marginBottom: 'var(--space-8)', paddingBottom: 'var(--space-4)', borderBottom: '1px solid var(--color-divider)' }}>
           <div>
             <dt className="stat-label">Home ground</dt>
             <dd style={{ margin: '4px 0 0', fontFamily: 'var(--font-heading)', fontWeight: 600 }}>{club.homeVenue?.name || 'TBC'}</dd>
@@ -112,12 +112,6 @@ export default async function ClubProfilePage({ params }: { params: { id: string
             <dt className="stat-label">Manager</dt>
             <dd style={{ margin: '4px 0 0', fontFamily: 'var(--font-heading)', fontWeight: 600 }}>
               {manager ? `${manager.firstName} ${manager.lastName}` : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="stat-label">Contact</dt>
-            <dd style={{ margin: '4px 0 0', fontFamily: 'var(--font-heading)', fontWeight: 600, wordBreak: 'break-word' }}>
-              {manager?.email ? <a href={`mailto:${manager.email}`}>{manager.email}</a> : '—'}
             </dd>
           </div>
           <div>

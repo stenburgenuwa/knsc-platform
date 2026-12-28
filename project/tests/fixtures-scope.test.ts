@@ -60,7 +60,7 @@ describe('Fixture route permission scoping', () => {
     expect(await prisma.fixture.findUnique({ where: { id: fixture.id } })).toBeNull();
   });
 
-  it('GET /api/fixtures filters by reportStatus', async () => {
+  it('GET /api/fixtures filters by reportStatus for league staff only', async () => {
     const [home, away] = await Promise.all([
       prisma.club.create({ data: { name: 'Malindi United' } }),
       prisma.club.create({ data: { name: 'Mtwapa FC' } }),
@@ -68,9 +68,15 @@ describe('Fixture route permission scoping', () => {
     await prisma.fixture.create({ data: { homeClubId: home.id, awayClubId: away.id, fixtureDate: new Date(), reportStatus: 'SUBMITTED', status: 'COMPLETED' } });
     await prisma.fixture.create({ data: { homeClubId: home.id, awayClubId: away.id, fixtureDate: new Date() } });
 
-    const res = await getFixtures(req('GET', 'http://localhost/api/fixtures?status=all&reportStatus=SUBMITTED'));
+    const url = 'http://localhost/api/fixtures?status=all&reportStatus=SUBMITTED';
+    const token = signAccessToken({ sub: 'lm-1', email: 'lm@knscl.co.ke', role: 'LEAGUE_MANAGER' });
+    const res = await getFixtures(req('GET', url, undefined, token));
     const body = await res.json();
     expect(body.data).toHaveLength(1);
     expect(body.data[0].reportStatus).toBe('SUBMITTED');
+
+    const anonymous = await (await getFixtures(req('GET', url))).json();
+    expect(anonymous.data).toHaveLength(2);
+    expect(anonymous.data[0].reportStatus).toBeUndefined();
   });
 });

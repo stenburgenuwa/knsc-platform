@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { FIXTURE_SELECT } from '@/lib/api-selects';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
     const [results, total] = await Promise.all([
       prisma.fixture.findMany({
         where: { status: 'COMPLETED' },
-        include: { homeClub: true, awayClub: true, venue: true },
+        select: FIXTURE_SELECT,
         orderBy: { fixtureDate: 'desc' },
         skip,
         take: limit,

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PLAYER_SELECT } from '@/lib/api-selects';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export async function GET() {
       prisma.player.findFirst({
         where: { approved: true },
         orderBy: { goals: 'desc' },
-        include: { club: true },
+        select: PLAYER_SELECT,
       }),
     ]);
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PLAYER_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { playersInFixture, syncSuspensionCases } from '@/lib/suspensions';
 
@@ -10,7 +11,7 @@ const EVENT_TYPES = ['GOAL', 'OWN_GOAL', 'YELLOW_CARD', 'RED_CARD'];
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
   const events = await prisma.matchEvent.findMany({
     where: { fixtureId: params.id },
-    include: { player: { include: { club: true } } },
+    include: { player: { select: PLAYER_SELECT } },
     orderBy: [{ minute: 'asc' }, { createdAt: 'asc' }],
   });
   return NextResponse.json({ success: true, data: events });
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     const [event] = await prisma.$transaction([
       prisma.matchEvent.create({
         data: { fixtureId: params.id, playerId, type, minute: minute ? Number(minute) : null },
-        include: { player: { include: { club: true } } },
+        include: { player: { select: PLAYER_SELECT } },
       }),
       // An own goal counts for the opposition, so it must never be added to
       // the scorer's tally or the golden boot would reward mistakes.

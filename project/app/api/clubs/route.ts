@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { CLUB_SELECT, PERSON_NAME_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { logAudit } from '@/lib/audit';
 
@@ -14,10 +15,11 @@ export async function GET(request: NextRequest) {
 
     const [clubs, total] = await Promise.all([
       prisma.club.findMany({
-        include: {
+        select: {
+          ...CLUB_SELECT,
           homeVenue: true,
           _count: { select: { players: true } },
-          managers: { where: { role: 'TEAM_MANAGER' }, select: { id: true, firstName: true, lastName: true, email: true } },
+          managers: { where: { role: 'TEAM_MANAGER' }, select: PERSON_NAME_SELECT },
         },
         orderBy: { name: 'asc' },
         skip,

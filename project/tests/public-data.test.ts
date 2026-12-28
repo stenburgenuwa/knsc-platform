@@ -191,7 +191,7 @@ describe('public competition data', () => {
     expect(club!.homeVenue?.name).toBe('Malindi Stadium');
   });
 
-  it('club listings expose the manager name and email but no password hash', async () => {
+  it('club listings expose the manager name but never their email or password hash', async () => {
     const { home } = await buildLeague();
     await prisma.user.create({
       data: { email: 'tm@knscl.co.ke', passwordHash: await bcrypt.hash('secret', 4), firstName: 'Fatuma', lastName: 'Baya', role: 'TEAM_MANAGER', clubId: home.id },
@@ -200,7 +200,8 @@ describe('public competition data', () => {
     const clubs = await getPublicClubs();
     const found = clubs.find((c) => c.id === home.id)!;
 
-    expect(found.managers[0].email).toBe('tm@knscl.co.ke');
+    expect(found.managers[0]).toEqual({ firstName: 'Fatuma', lastName: 'Baya' });
+    expect(JSON.stringify(clubs)).not.toContain('tm@knscl.co.ke');
     expect(JSON.stringify(clubs)).not.toContain('$2');
   });
 });

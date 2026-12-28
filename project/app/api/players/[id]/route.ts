@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth-guard';
-import { verifyAccessToken } from '@/lib/jwt';
+import { CLUB_SELECT, PLAYER_SELECT } from '@/lib/api-selects';
+import { optionalAuth, requireAuth } from '@/lib/auth-guard';
 import { deletePlayerCascade } from '@/lib/cascade';
 import { logAudit } from '@/lib/audit';
 
 export const dynamic = 'force-dynamic';
-
-function optionalAuth(request: NextRequest) {
-  const header = request.headers.get('authorization') || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  return token ? verifyAccessToken(token) : null;
-}
 
 // Public player profile: goals reuse the denormalised Player.goals counter;
 // cards and match history are derived from existing MatchEvent rows rather
@@ -20,7 +14,7 @@ function optionalAuth(request: NextRequest) {
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   const player = await prisma.player.findUnique({
     where: { id: params.id },
-    include: { club: true },
+    include: { club: { select: CLUB_SELECT } },
   });
 
   if (!player) {
@@ -36,11 +30,11 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     return NextResponse.json({ success: false, error: 'Player not found' }, { status: 404 });
   }
 
-  // The National ID / passport number is administrative data — it is stripped
-  // for anyone who isn't administering this player.
-  if (!isAdministrator) {
-    delete (player as Partial<typeof player>).idNumber;
-  }
+  // Anyone who isn't administering this player gets the allow-listed columns
+  // only, so the National ID / passport number is never among them.
+  const visiblePlayer = isAdministrator
+    ? player
+    : await prisma.player.findUniqueOrThrow({ where: { id: params.id }, select: PLAYER_SELECT });
 
   const events = await prisma.matchEvent.findMany({
     where: { playerId: params.id },
@@ -72,7 +66,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   return NextResponse.json({
     success: true,
     data: {
-      ...player,
+      ...visiblePlayer,
       stats: { goals: player.goals, yellowCards, redCards },
       matchHistory: Array.from(matchesById.values()),
     },

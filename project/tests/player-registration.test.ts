@@ -202,7 +202,7 @@ describe('Club directory manager info', () => {
     await prisma.$disconnect();
   });
 
-  it("exposes the club's Team Manager name and email but never password fields", async () => {
+  it("exposes the club's Team Manager name but never their email or password fields", async () => {
     const club = await prisma.club.create({ data: { name: 'Malindi United' } });
     await prisma.user.create({
       data: { email: 'tm@knscl.co.ke', passwordHash: await bcrypt.hash('secret', 4), firstName: 'Fatuma', lastName: 'Baya', role: 'TEAM_MANAGER', clubId: club.id },
@@ -213,7 +213,8 @@ describe('Club directory manager info', () => {
     const found = body.data.find((c: any) => c.id === club.id);
 
     expect(found.managers).toHaveLength(1);
-    expect(found.managers[0].email).toBe('tm@knscl.co.ke');
+    expect(found.managers[0].firstName).toBe('Fatuma');
+    expect(found.managers[0].email).toBeUndefined();
     expect(found.managers[0].passwordHash).toBeUndefined();
   });
 });

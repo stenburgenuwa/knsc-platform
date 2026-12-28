@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { CLUB_SELECT, PERSON_NAME_SELECT, PLAYER_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { deleteClubCascade } from '@/lib/cascade';
 import { logAudit } from '@/lib/audit';
@@ -83,10 +84,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 export async function GET(_request: Request, { params }: { params: { id: string } }) {
   const club = await prisma.club.findUnique({
     where: { id: params.id },
-    include: {
+    select: {
+      ...CLUB_SELECT,
       homeVenue: true,
-      players: { where: { approved: true }, orderBy: { lastName: 'asc' } },
-      managers: { where: { role: 'TEAM_MANAGER' }, select: { id: true, firstName: true, lastName: true, email: true } },
+      players: { where: { approved: true }, select: PLAYER_SELECT, orderBy: { lastName: 'asc' } },
+      managers: { where: { role: 'TEAM_MANAGER' }, select: PERSON_NAME_SELECT },
     },
   });
 

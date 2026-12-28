@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { FIXTURE_SELECT, PLAYER_SELECT } from '@/lib/api-selects';
 import { requireAuth } from '@/lib/auth-guard';
 import { deleteFixtureCascade } from '@/lib/cascade';
 import { logAudit } from '@/lib/audit';
@@ -9,12 +10,13 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
   const fixture = await prisma.fixture.findUnique({
     where: { id: params.id },
-    include: {
-      homeClub: true,
-      awayClub: true,
-      venue: true,
-      refereeAssignment: { include: { referee: { select: { firstName: true, lastName: true } } } },
-      matchEvents: { include: { player: { include: { club: true } } }, orderBy: { minute: 'asc' } },
+    select: {
+      ...FIXTURE_SELECT,
+      refereeAssignment: { select: { referee: { select: { firstName: true, lastName: true } } } },
+      matchEvents: {
+        select: { id: true, type: true, minute: true, player: { select: PLAYER_SELECT } },
+        orderBy: { minute: 'asc' },
+      },
     },
   });
 

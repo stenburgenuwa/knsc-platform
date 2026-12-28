@@ -3,6 +3,12 @@ import { verifyAccessToken, AuthTokenPayload } from '@/lib/jwt';
 
 export type AuthResult = { ok: true; user: AuthTokenPayload } | { ok: false; response: NextResponse };
 
+/** The signed-in user on a route that also answers anonymous callers. */
+export function optionalAuth(request: NextRequest): AuthTokenPayload | null {
+  const header = request.headers.get('authorization') || '';
+  return header.startsWith('Bearer ') ? verifyAccessToken(header.slice(7)) : null;
+}
+
 export function requireAuth(request: NextRequest, allowedRoles?: string[]): AuthResult {
   const header = request.headers.get('authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

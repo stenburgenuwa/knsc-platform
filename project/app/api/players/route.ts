@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth-guard';
-import { verifyAccessToken } from '@/lib/jwt';
+import { CLUB_SELECT } from '@/lib/api-selects';
+import { optionalAuth, requireAuth } from '@/lib/auth-guard';
 import { maybeAssignRegistrationNumber } from '@/lib/player-registration';
-
-function optionalAuth(request: NextRequest) {
-  const header = request.headers.get('authorization') || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  return token ? verifyAccessToken(token) : null;
-}
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +47,7 @@ export async function GET(request: NextRequest) {
           lastName: true,
           playerNumber: true,
           position: true,
-          dateOfBirth: true,
+          dateOfBirth: canSeePrivate,
           photoUrl: true,
           height: true,
           weight: true,
@@ -65,11 +59,11 @@ export async function GET(request: NextRequest) {
           registrationNumber: true,
           leagueManagerApproved: true,
           platformOwnerApproved: true,
-          rejectionReason: true,
-          rejectedAt: true,
+          rejectionReason: canSeePrivate,
+          rejectedAt: canSeePrivate,
           createdAt: true,
           idNumber: canSeePrivate,
-          club: true,
+          club: { select: CLUB_SELECT },
         },
         orderBy: { lastName: 'asc' },
         skip,

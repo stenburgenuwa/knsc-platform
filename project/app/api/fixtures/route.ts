@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth-guard';
+import { FIXTURE_SELECT, PERSON_NAME_SELECT, REPORT_SELECT } from '@/lib/api-selects';
+import { optionalAuth, requireAuth } from '@/lib/auth-guard';
 import { logAudit } from '@/lib/audit';
 
 export const dynamic = 'force-dynamic';
@@ -21,16 +22,24 @@ export async function GET(request: NextRequest) {
     // RETURNED) in one call rather than three.
     const reportStatusParam = searchParams.get('reportStatus') || undefined;
     const reportStatuses = reportStatusParam?.split(',').map((s) => s.trim()).filter(Boolean);
+    // Report notes and review status are for league staff, not the public.
+    const user = optionalAuth(request);
+    const canSeeReports = Boolean(user && ['PLATFORM_OWNER', 'LEAGUE_MANAGER', 'REFEREE_MANAGER'].includes(user.role));
+
     const where = {
       ...(statusParam === 'all' ? {} : { status: (statusParam as any) || 'UPCOMING' }),
       ...(clubId ? { OR: [{ homeClubId: clubId }, { awayClubId: clubId }] } : {}),
-      ...(reportStatuses?.length ? { reportStatus: { in: reportStatuses as any } } : {}),
+      ...(canSeeReports && reportStatuses?.length ? { reportStatus: { in: reportStatuses as any } } : {}),
     };
 
     const [fixtures, total] = await Promise.all([
       prisma.fixture.findMany({
         where,
-        include: { homeClub: true, awayClub: true, venue: true, refereeAssignment: { include: { referee: true } } },
+        select: {
+          ...FIXTURE_SELECT,
+          ...(canSeeReports ? REPORT_SELECT : {}),
+          refereeAssignment: { select: { id: true, status: true, referee: { select: PERSON_NAME_SELECT } } },
+        },
         orderBy: { fixtureDate: statusParam === 'all' ? 'desc' : 'asc' },
         skip,
         take: limit,

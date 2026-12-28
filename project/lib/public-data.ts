@@ -265,7 +265,7 @@ export async function getPublicClubs() {
       yearFounded: true,
       featured: true,
       homeVenue: { select: { id: true, name: true } },
-      managers: { where: { role: 'TEAM_MANAGER' }, select: { firstName: true, lastName: true, email: true } },
+      managers: { where: { role: 'TEAM_MANAGER' }, select: { firstName: true, lastName: true } },
       _count: { select: { players: { where: { approved: true } } } },
     },
     orderBy: { name: 'asc' },
@@ -329,7 +329,7 @@ export async function getPublicClub(id: string) {
       history: true,
       yearFounded: true,
       homeVenue: { select: { id: true, name: true, location: true } },
-      managers: { where: { role: 'TEAM_MANAGER' }, select: { firstName: true, lastName: true, email: true } },
+      managers: { where: { role: 'TEAM_MANAGER' }, select: { firstName: true, lastName: true } },
       players: {
         where: { approved: true },
         select: PUBLIC_PLAYER_DETAIL,
