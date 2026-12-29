@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '../lib/prisma';
 import { signAccessToken } from '../lib/jwt';
 import { resetTestDb } from './db-helpers';
-import { getPublicClub, getPublicClubs, getClubsRegister, getPublicPlayer } from '../lib/public-data';
+import { getPublicClub, getPublicClubs, getClubsRegister, getPublicPlayer, calculateAge } from '../lib/public-data';
 import { GET as getFixtures } from '../app/api/fixtures/route';
 import { GET as getFixture } from '../app/api/fixtures/[id]/route';
 import { GET as getEvents, POST as postEvent } from '../app/api/fixtures/[id]/events/route';
@@ -110,12 +110,20 @@ describe('endpoints that need no login never return private data', () => {
     }
   });
 
-  it('public page data carries no manager email or ID number', async () => {
+  it('public page data carries no manager email, ID number or date of birth', async () => {
     const text = JSON.stringify(
       await Promise.all([getPublicClub(ids.home), getPublicClubs(), getClubsRegister(), getPublicPlayer(ids.player)])
     );
     expect(text).toContain('Mary');
-    for (const secret of Object.values(SECRET)) expect(text).not.toContain(secret);
+    for (const secret of [...Object.values(SECRET), DATE_OF_BIRTH, '"dateOfBirth"']) expect(text).not.toContain(secret);
+  });
+});
+
+describe('public player page', () => {
+  it('still gets the age, worked out from the date it no longer receives', async () => {
+    const player = await getPublicPlayer(ids.player);
+    expect(player?.age).toBe(calculateAge(DATE_OF_BIRTH));
+    expect(player).not.toHaveProperty('dateOfBirth');
   });
 });
 

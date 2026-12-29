@@ -21,7 +21,7 @@ const PUBLIC_CLUB_SUMMARY = {
   logoUrl: true,
 } as const;
 
-// NOTE: `idNumber` is deliberately absent. Do not add it.
+// NOTE: `idNumber` and `dateOfBirth` are deliberately absent. Do not add them.
 const PUBLIC_PLAYER_SUMMARY = {
   id: true,
   firstName: true,
@@ -35,7 +35,6 @@ const PUBLIC_PLAYER_SUMMARY = {
 
 const PUBLIC_PLAYER_DETAIL = {
   ...PUBLIC_PLAYER_SUMMARY,
-  dateOfBirth: true,
   height: true,
   weight: true,
   county: true,
@@ -406,7 +405,8 @@ export async function getPublicPlayers(page = 1, limit = 24, filters: PlayerFilt
 export async function getPublicPlayer(id: string) {
   const player = await prisma.player.findUnique({
     where: { id },
-    select: { ...PUBLIC_PLAYER_DETAIL, approved: true },
+    // The date of birth is read here only to work out the age, and never returned.
+    select: { ...PUBLIC_PLAYER_DETAIL, dateOfBirth: true, approved: true },
   });
   if (!player || !player.approved) return null;
 
@@ -452,9 +452,11 @@ export async function getPublicPlayer(id: string) {
   // lib/suspensions.ts for the three rules.
   const suspension = await getPlayerSuspensionStatus(id);
 
+  const { dateOfBirth, ...publicFields } = player;
+
   return {
-    ...player,
-    age: calculateAge(player.dateOfBirth),
+    ...publicFields,
+    age: calculateAge(dateOfBirth),
     stats: {
       matchesPlayed: Math.max(appearances, matchHistory.length),
       goals: player.goals,

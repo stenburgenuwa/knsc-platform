@@ -44,7 +44,6 @@ export default async function PlayerProfilePage({ params }: { params: { id: stri
 
   // Age is derived on read, never stored — see calculateAge in lib/public-data.
   const facts = [
-    { label: 'Date of birth', value: formatDate(player.dateOfBirth) },
     { label: 'Age', value: player.age != null ? String(player.age) : '' },
     { label: 'Position', value: player.position },
     { label: 'Height', value: player.height ? `${player.height} cm` : '' },
